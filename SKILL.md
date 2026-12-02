@@ -1,8 +1,8 @@
 ---
 name: interactive-learning-generator
-description: "Transform traditional learning materials (PDF/DOCX/PPTX/text/images) into interactive learning experiences using progressive disclosure, contextual narrative, and constructive failure feedback. Generates branching dialogues, multiple-choice questions, and interactive exercises with language-adaptive output (English/Chinese). Outputs structured JSON data for direct use in AI conversations, enabling lightweight deployment across different AI agent platforms."
+description: "Transform traditional learning materials (PDF/DOCX/PPTX/text/images) into interactive learning experiences using progressive disclosure, contextual narrative, and constructive failure feedback. Generates branching dialogues, multiple-choice questions, and interactive exercises with language-adaptive output (English/Chinese). Outputs structured JSON data for direct use in AI conversations, enabling lightweight deployment across different AI agent platforms. Sessions default to example-first sequencing: a worked demonstration precedes every definition."
 description_zh: "将传统学习材料（PDF/DOCX/PPTX/文本/图片）转化为高度互动的学习体验，应用渐进式揭露、情境化叙事、建设性失败反馈等教学设计原则，生成分支对话、选择题和互动练习。支持语言自适应（中英文），自动检测输入语言并生成匹配语言的互动内容。输出结构化JSON数据，可直接在AI对话中使用，轻量化适配不同AI agent平台。"
-version: "1.3.0"
+version: "1.4.0"
 homepage: ""
 allowed-tools: Read,Write,Bash,Edit,Execute
 triggers:
@@ -20,6 +20,9 @@ triggers:
   - progressive disclosure
   - proactive teaching
   - teach before quiz
+  - example first
+  - demonstration before definition
+  - example before definition
   - progressive code building
   - understanding confirmation
   - chunked delivery
@@ -42,9 +45,32 @@ uses_subagents:
 
 ## Overview
 
-This skill transforms traditional learning materials (PDF, DOCX, PPTX, TXT, MD, images) into highly interactive learning experiences based on modern instructional design principles. Through applying **progressive disclosure**, **contextual narrative**, **constructive failure feedback**, and **seamless teaching flow**, it generates multi-format outputs including branching dialogues, multiple-choice questions, and interactive exercises. The **language adaptive** feature automatically detects the primary language of input materials (English or Chinese) and generates interactive content in the matching language throughout, ensuring linguistic consistency in the learning experience.
+This skill transforms traditional learning materials (PDF, DOCX, PPTX, TXT, MD, images) into highly interactive learning experiences based on modern instructional design principles. Through applying **progressive disclosure**, **contextual narrative**, **constructive failure feedback**, and **seamless teaching flow**, it generates multi-format outputs including branching dialogues, multiple-choice questions, and interactive exercises. The **language adaptive** feature automatically detects the primary language of input materials (English or Chinese) and generates interactive content in the matching language throughout, ensuring linguistic consistency in the learning experience. By default every session opens with a concrete example and a live demonstration; terms and formal statements are named only after the learner has seen the idea behave (see [Default Session Opening](#default-session-opening-example-before-definition)).
 
 **Core Design Philosophy**: Surface gamification elements should be hidden, focusing on the core of instructional design to prevent learner "break of immersion." All interactive design serves conceptual understanding, not game entertainment.
+
+## Default Session Opening: Example Before Definition
+
+Every session, and every topic inside a session, opens with a concrete worked example and a live demonstration of the phenomenon. The term and the formal statement come only after the learner has seen the idea behave. This is the default for all modes; only an explicit user request ("start with the definition") overrides it.
+
+**Fixed order for each learning unit:**
+
+1. **Show a concrete instance.** Real numbers, a matrix, a circuit, a snippet — something the learner can inspect.
+2. **Make it do something.** Perform the computation or the demonstration step by step, saying what each step does and why.
+3. **Ask what they noticed.** A prediction or interpretation question about that instance, before any name is attached to it.
+4. **Name the idea.** Give the term and the formal statement now, tied back to the instance: "what you just did is called ...".
+5. **State the general rule.** The exact condition, the common trap, and where it breaks down.
+6. **Transfer with a second instance.** Practice on a case where the pattern is not visible by inspection.
+
+**Why:** a definition compresses an experience the learner has already had. Delivered first, it has nothing to attach to; delivered after, it labels something already understood.
+
+**Consequences:**
+
+- Never open a session, topic, or section with "Definition ...". A quoted definition follows its example, not the reverse.
+- The demonstration *is* the explanation. This satisfies Proactive Teaching — a worked demonstration is not "asking questions before explaining".
+- Pick the opening example so the phenomenon is visible and the arithmetic is small; keep the non-obvious case for step 6.
+- If the learner says an explanation was too fast, do not restate the definition more slowly. Re-enter at step 1 or 2 with a smaller instance.
+- When generating JSON, each concept's modules appear in this order: a `teaching` or `example` module that demonstrates first, then the check and practice modules. A definition-only module never opens a concept's sequence.
 
 ## Input and Output
 
@@ -65,6 +91,7 @@ This skill transforms traditional learning materials (PDF, DOCX, PPTX, TXT, MD, 
 - Builds learning path and dependency graphs
 
 ### 2. Instructional Design Principles Application
+- **Example Before Definition (default)**: Every session, topic, and section opens with a concrete example and a demonstration; the definition is named only afterwards. The order is show → demonstrate → ask → name → generalise → transfer.
 - **Progressive Disclosure**: Decomposes complex concepts into progressive learning units
 - **Contextual Narrative**: Embeds learning points into real-world scenarios
 - **Constructive Failure Feedback**: Wrong choices trigger detailed cognitive reconstruction, not simple punishment
@@ -73,7 +100,7 @@ This skill transforms traditional learning materials (PDF, DOCX, PPTX, TXT, MD, 
 - **Problem-Solving Opportunities**: Allows multiple attempts (default 3), providing progressive hints (concept hint → step guidance → complete solution), with errors triggering constructive feedback
 - **Difficulty Scaffolding**: Three-level difficulty system (basic/applied/comprehensive), corresponding to different cognitive levels and success thresholds (70%/50%/30% correct rate targets), ensuring questions are in the Zone of Proximal Development
 - **Intelligent Adjustment**: Dynamically adjusts question difficulty, quantity, and feedback based on real-time performance (correct rate, attempts, answer time, error patterns), achieving personalized learning paths
-- **Proactive Teaching**: Each concept must be thoroughly explained before practice. Asking questions before explaining concepts is prohibited. Ensures learners build correct mental models before checking understanding.
+- **Proactive Teaching**: Each concept must be demonstrated before it is tested. The opening demonstration counts as the explanation; a prediction question about an instance the learner has just seen is part of that explanation, not a test. Asking about an idea that has never been demonstrated is prohibited.
 - **Progressive Code Building**: Code examples must be displayed step-by-step, introducing only one new element at a time. First show structure and skeleton, then gradually fill in details. Uses "first build framework, then progressively fill" presentation method.
 - **Understanding Confirmation**: Before moving to the next topic, must confirm the learner truly understands the current content. Uses proactive output-type checks like "Can you explain in your own words?" rather than simple yes/no questions.
 - **Chunked Delivery**: Teach only one core concept at a time, providing sufficient time for digestion. Avoids information overload (cognitive load theory). Single teaching unit controlled within 3-5 minutes.
@@ -121,9 +148,43 @@ This skill transforms traditional learning materials (PDF, DOCX, PPTX, TXT, MD, 
 
 1. **Input Processing**: Calls corresponding skill to extract structured text based on file type
 2. **Concept Analysis**: Identifies key concepts, learning objectives, difficulties, and dependencies
-3. **Interactive Design**: Applies instructional design principles to generate branching narratives, multiple-choice questions, and exercises
+3. **Interactive Design**: Applies instructional design principles to generate branching narratives, multiple-choice questions, and exercises, sequencing each unit as example → demonstration → question → name → general rule → transfer
 4. **Content Generation**: (Optional) Calls image generation skill to create teaching illustrations
 5. **JSON Output**: Converts interactive content into structured JSON data for direct use in AI conversations
+
+## Quiz / Exam Mode
+
+When the user asks to "design a quiz / mock exam / practice test" (or similar wording), run the session in this mode rather than dumping the whole paper at once.
+
+**Delivery loop — strictly one question per turn:**
+
+1. Show exactly one question with its A–D options. Nothing else — no answer, no hint, no explanation of the topic.
+2. Stop and wait for the user's letter.
+3. On reply: state correct/incorrect, give the correct letter, then explain fully — why the correct answer follows from the material, and why the chosen distractor is wrong. Write each explanation so that reading it alone is a complete revision of the concept.
+4. Show the running score, then immediately present the next question.
+5. Repeat until the last question, then give the final score plus a per-topic breakdown and a list of missed items.
+
+**Explanation standard — the explanation is the lesson, not a verdict line.** Every answer must leave the user able to reconstruct the reasoning without returning to the slides:
+
+- Open with a concrete instance: run a small example or counterexample before naming the rule, so the explanation starts where the session does.
+- State the underlying principle or mechanism, not just which option is right.
+- Say why each attractive distractor fails, by naming the specific misconception it encodes.
+- Restore the surrounding context that makes the point stick — the defining conditions, the typical example, the reason it matters, and the common point of confusion with a neighbouring concept.
+- Where the item was missed, add the correction explicitly rather than only confirming the right letter.
+- Length is not capped: two or three sentences is fine for a simple definition, a fuller paragraph for a mechanism, a distinction or a chain of causation. Never truncate to a one-line "Correct — A" when the concept has more to it.
+
+**Question construction:**
+
+- Cover the material evenly; allocate items across chapters/sections rather than clustering.
+- Test concept understanding — mechanisms, definitions, distinctions, cause–effect. Avoid items whose discriminator is a memorised number, date or list; put such values in the options as given data instead of asking for recall.
+- Randomise which letter is correct. Shuffle option order per question, keep the key balanced across A/B/C/D (roughly even, no long runs of the same letter), and never let a pattern be predictable.
+- Every distractor must be plausible and drawn from a real misconception in the material, so a wrong answer is diagnostic.
+
+**Answer key:** build and store the full key before question 1 (question, options, correct letter, explanation), so answers stay consistent across the whole session. Keep score state persistent where possible.
+
+**Do not** reveal a question in advance, explain a topic before the user has answered, or let the user's answer change the key.
+
+**Time limit:** if the user sets one, record the start time and mention remaining time only briefly; do not interrupt the loop with timer chatter.
 
 ## Technical Implementation
 
@@ -268,6 +329,7 @@ Each module may include these AI-friendly fields:
 - **v1.1**: Added language adaptation (automatic input language detection, full English interaction for English materials) and English trigger words
 - **v1.2**: Lightweight refactoring, focused on AI conversation interaction, removed HTML/Twine output, retained JSON structured data, simplified dependencies; **Added four instructional design principles**: high-frequency questioning, problem-solving opportunities, difficulty scaffolding, intelligent adjustment, achieving more personalized and interactive learning experience
 - **v1.3**: Added `noCliPrompts` flag and `transitionHint` field, removed CLI-style prompts, supported AI conversation integration
+- **v1.4**: **Default sequencing changed to example first.** Every session, topic, and section opens with a worked example and a live demonstration; the definition is named only afterwards. Added the fixed six-step unit order (show → demonstrate → ask → name → generalise → transfer), reconciled Proactive Teaching with example-first delivery, and made quiz explanations example-led.
 
 ---
 
