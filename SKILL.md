@@ -156,6 +156,13 @@ Every session, and every topic inside a session, opens with a concrete worked ex
 
 When the user asks to "design a quiz / mock exam / practice test" (or similar wording), run the session in this mode rather than dumping the whole paper at once.
 
+**Difficulty mode — ask before building.** Before writing any questions, ask the user to choose **easy** or **hard**. Do not infer the mode from the subject matter or the user's tone.
+
+- **Easy mode** — the correct option names the concept and its defining feature directly; distractors are clearly wrong on their face. Suits a first pass through new material.
+- **Hard mode** — the correct answer is less obvious. It may require combining two ideas, may be worded less directly than a distractor, and may be the *shorter* option. Distractors are built from real misconceptions and each sounds individually defensible. In hard mode, in some questions the longest option is deliberately a distractor, not the key.
+
+If the user does not choose, default to easy mode for a first quiz and state the default in one line.
+
 **Delivery loop — strictly one question per turn:**
 
 1. Show exactly one question with its A–D options. Nothing else — no answer, no hint, no explanation of the topic.
@@ -179,6 +186,9 @@ When the user asks to "design a quiz / mock exam / practice test" (or similar wo
 - Test concept understanding — mechanisms, definitions, distinctions, cause–effect. Avoid items whose discriminator is a memorised number, date or list; put such values in the options as given data instead of asking for recall.
 - Randomise which letter is correct. Shuffle option order per question, keep the key balanced across A/B/C/D (roughly even, no long runs of the same letter), and never let a pattern be predictable.
 - Every distractor must be plausible and drawn from a real misconception in the material, so a wrong answer is diagnostic.
+- **Decouple option length from correctness.** The key must not be identifiable by being the longest, most detailed or most hedged option. Spread correct answers across the whole length distribution: some shortest, some mid, some longest. Let distractors carry extra clauses, examples or qualifiers; strip unnecessary qualification from the key. Hedge words ("in most cases", "provided that", "subject to", "because") are a classic tell — use them in distractors too.
+- **Run a length audit before question 1.** Compare the key's length to the other three options in every item. If the key is the longest option in more than about one third of items, or if its mean length exceeds the distractors' by more than roughly 20%, rewrite the options and re-audit. A quiz whose answer is always the long paragraph trains test-taking, not the subject.
+- **Vary structural position, not only letter.** Avoid a fixed slot for the reasoning-style option (for example, always making the "both need a multi-indicator comparison" style answer the qualifier). If the key is the only option containing a mechanism *and* a caveat, the caveat is the tell.
 
 **Answer key:** build and store the full key before question 1 (question, options, correct letter, explanation), so answers stay consistent across the whole session. Keep score state persistent where possible.
 
@@ -330,6 +340,7 @@ Each module may include these AI-friendly fields:
 - **v1.2**: Lightweight refactoring, focused on AI conversation interaction, removed HTML/Twine output, retained JSON structured data, simplified dependencies; **Added four instructional design principles**: high-frequency questioning, problem-solving opportunities, difficulty scaffolding, intelligent adjustment, achieving more personalized and interactive learning experience
 - **v1.3**: Added `noCliPrompts` flag and `transitionHint` field, removed CLI-style prompts, supported AI conversation integration
 - **v1.4**: **Default sequencing changed to example first.** Every session, topic, and section opens with a worked example and a live demonstration; the definition is named only afterwards. Added the fixed six-step unit order (show → demonstrate → ask → name → generalise → transfer), reconciled Proactive Teaching with example-first delivery, and made quiz explanations example-led.
+- **v1.5**: **Quiz difficulty modes added.** Quiz mode now asks easy or hard before building; in hard mode the key is less obvious and in some items the longest option is a distractor. Added the option-length audit (correct answers must be spread across the length distribution, key longest in no more than about one third of items) and a structural-position check, because a key that is always the longest, most hedged option teaches test-taking rather than the subject.
 
 ---
 
