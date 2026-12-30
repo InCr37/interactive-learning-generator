@@ -2,7 +2,7 @@
  * 平台适配器 - 将通用AI对话消息适配到不同AI平台
  * 
  * 支持平台：
- * - workbuddy: WorkBuddy AI助手平台（当前默认）
+ * - workbuddy: WorkBuddy AI助手平台
  * - claude: Anthropic Claude API格式
  * - openai: OpenAI ChatGPT API格式
  * - generic: 通用JSON格式（默认备用）
@@ -23,14 +23,19 @@ class PlatformAdapter {
    */
   static async adapt(messages, options = {}) {
     const {
-      platform = 'workbuddy',
+      platform = PlatformAdapter.detectCurrentPlatform(),
       maxMessageLength = 4000,
-      includeSystemPrompt = true,
+      includeSystemPrompt = false,
       userContext = null
     } = options;
 
     // 1. 验证和清理消息
-    const validatedMessages = this.validateMessages(messages);
+    const validatedMessages = this.validateMessages(messages).map(msg => {
+      if (!msg.options) return msg;
+      const { role, type, content, moduleId, branchId, questionType, maxAttempts } = msg;
+      return { role, type, content, moduleId, branchId, questionType, maxAttempts,
+        options: msg.options.map(({ id, text }) => ({ id, text })) };
+    });
     
     // 2. 根据平台选择适配器
     let adaptedMessages;
@@ -109,6 +114,7 @@ class PlatformAdapter {
 
       // 处理特殊消息类型
       switch (msg.type) {
+        case 'checkpoint':
         case 'quiz_question':
           baseMessage.content = this.formatQuizForWorkBuddy(msg);
           break;
@@ -159,11 +165,6 @@ class PlatformAdapter {
         content: this.formatContentForClaude(msg)
       };
 
-      // Claude不支持元数据字段，所以需要将关键信息嵌入内容中
-      if (msg.type !== 'text') {
-        claudeMessage.content = this.injectMetadataIntoContent(claudeMessage.content, msg);
-      }
-
       adapted.push(claudeMessage);
     });
 
@@ -194,7 +195,7 @@ class PlatformAdapter {
       };
 
       // OpenAI支持在消息中嵌入函数调用，但我们这里只处理基本消息
-      if (msg.type === 'quiz_question' || msg.type === 'branch_point') {
+      if (msg.options?.length) {
         // 对于交互式消息，需要特殊处理
         openaiMessage.content = this.formatInteractiveForOpenAI(msg);
       }
@@ -216,6 +217,9 @@ class PlatformAdapter {
       role: msg.role,
       type: msg.type,
       content: msg.content,
+      ...(msg.options ? { options: msg.options } : {}),
+      ...(msg.moduleId ? { moduleId: msg.moduleId } : {}),
+      ...(msg.branchId ? { branchId: msg.branchId } : {}),
       metadata: msg.metadata || {},
       timestamp: new Date().toISOString()
     }));
@@ -260,128 +264,26 @@ class PlatformAdapter {
   /**
    * 格式化内容以适应Claude的限制
    */
-  static formatContentForClaude(message) {
-    let content = message.content;
-    
-    // Claude对格式化的Markdown支持良好，但需要确保内容简洁
-    if (message.type === 'quiz_question') {
-      content = `### 知识检查点\n\n${content}`;
-      
-      if (message.options && message.options.length > 0) {
-        content += '\n\n**选项**：\n';
-        message.options.forEach(opt => {
-          content += `- ${opt.text}\n`;
-        });
-      }
-    }
-    
-    return this.truncateContent(content, 2000); // Claude有令牌限制
+  static formatChoices(message) {
+    return [message.content, ...(message.options || []).map((option, index) =>
+      `${String.fromCharCode(65 + index)}. ${option.text}`)].join('\n');
   }
 
-  /**
-   * 格式化内容以适应OpenAI的限制
-   */
-  static formatContentForOpenAI(message) {
-    let content = message.content;
-    
-    // OpenAI也支持Markdown
-    if (message.type === 'branch_point') {
-      content = `**选择点**：${content}\n\n`;
-      
-      if (message.options && message.options.length > 0) {
-        content += '请选择：\n';
-        message.options.forEach((opt, idx) => {
-          content += `${idx + 1}. ${opt.text}\n`;
-        });
-      }
-    }
-    
-    return this.truncateContent(content, 2000);
-  }
+  static formatContentForClaude(message) { return this.formatChoices(message); }
+  static formatContentForOpenAI(message) { return this.formatChoices(message); }
+  static formatInteractiveForOpenAI(message) { return this.formatChoices(message); }
+  static formatQuizForWorkBuddy(message) { return this.formatChoices(message); }
+  static formatBranchPointForWorkBuddy(message) { return this.formatChoices(message); }
+  static formatExerciseForWorkBuddy(message) { return message.content; }
 
-  /**
-   * 将选择题格式化为WorkBuddy格式
-   */
-  static formatQuizForWorkBuddy(message) {
-    let content = `### ${message.content}\n\n`;
-    
-    if (message.options && message.options.length > 0) {
-      content += '**选项**：\n\n';
-      message.options.forEach((opt, idx) => {
-        const prefix = opt.isCorrect ? '[✓] ' : '[ ] ';
-        content += `${idx + 1}. ${prefix}${opt.text}\n`;
-      });
-    }
-    
-    // 添加尝试次数信息
-    if (message.maxAttempts && message.maxAttempts > 1) {
-      content += `\n💡 你有最多 ${message.maxAttempts} 次尝试机会。`;
-    }
-    
-    // 添加提示可用性信息
-    if (message.progressiveHints && message.progressiveHints.length > 0) {
-      content += `\n💡 如果需要帮助，可以请求提示（共 ${message.progressiveHints.length} 级提示）。`;
-    }
-    
-    return content;
-  }
-
-  /**
-   * 将分支选择点格式化为WorkBuddy格式
-   */
-  static formatBranchPointForWorkBuddy(message) {
-    let content = `### 决策点\n\n${message.content}\n\n`;
-    
-    if (message.options && message.options.length > 0) {
-      content += '**选择**：\n\n';
-      message.options.forEach((opt, idx) => {
-        content += `${idx + 1}. ${opt.text}\n`;
-      });
-    }
-    
-    return content;
-  }
-
-  /**
-   * 将练习格式化为WorkBuddy格式
-   */
-  static formatExerciseForWorkBuddy(message) {
-    return `### 实践练习\n\n${message.content}`;
-  }
-
-  /**
-   * 将交互式消息格式化为OpenAI格式
-   */
-  static formatInteractiveForOpenAI(message) {
-    let content = message.content;
-    
-    if (message.type === 'quiz_question') {
-      content = `**问题**：${content}\n\n`;
-      
-      if (message.options) {
-        content += '请选择正确答案：\n';
-        message.options.forEach((opt, idx) => {
-          content += `${String.fromCharCode(65 + idx)}. ${opt.text}\n`;
-        });
-      }
-    }
-    
-    return content;
-  }
-
-  /**
-   * 从消息中提取交互元素
-   */
   static extractInteractiveElements(message) {
     const elements = {};
     
-    if (message.type === 'quiz_question') {
-      elements.quiz = {
+    if (['quiz_question', 'checkpoint'].includes(message.type)) {
+      elements[message.type === 'checkpoint' ? 'checkpoint' : 'quiz'] = {
         questionType: message.questionType,
         options: message.options || [],
-        correctAnswers: message.correctAnswers,
-        maxAttempts: message.maxAttempts,
-        progressiveHints: message.progressiveHints || []
+        maxAttempts: message.maxAttempts
       };
     }
     
@@ -513,8 +415,7 @@ class PlatformAdapter {
       }
     }
     
-    // 默认返回当前最可能的平台
-    return 'workbuddy';
+    return 'generic';
   }
 }
 

@@ -1,6 +1,6 @@
 # Interactive Learning Generator
 
-A Claude Code skill that transforms traditional learning materials (PDF, DOCX, PPTX, TXT, MD, images) into highly interactive learning experiences through progressive disclosure, contextual narratives, and constructive failure feedback.
+A portable AI agent skill that transforms traditional learning materials (PDF, DOCX, PPTX, TXT, MD, images) into highly interactive learning experiences through progressive disclosure, contextual narratives, and constructive failure feedback.
 
 ## Features
 
@@ -13,25 +13,23 @@ A Claude Code skill that transforms traditional learning materials (PDF, DOCX, P
 
 ## Installation
 
-```bash
-# Clone into your Claude Code skills directory
-git clone https://github.com/YOUR_USERNAME/interactive-learning-generator.git ~/.claude/skills/interactive-learning-generator
+Clone the repository into your agent’s skills directory. For agents that discover project skills under `.agents/skills`, run this from the project root.
 
-# Install dependencies
-cd ~/.claude/skills/interactive-learning-generator
-npm install
+```bash
+git clone https://github.com/InCr37/interactive-learning-generator.git .agents/skills/interactive-learning-generator
 ```
 
-**Requirements**: Node.js 18+
+If your agent uses another directory, keep the folder name `interactive-learning-generator`. If it lacks skill discovery, provide [SKILL.md](SKILL.md) and the references directory alongside your material.
 
 ## Usage
 
-### Trigger Words
+Try “Turn these notes into an interactive lesson. Start with a worked example and ask one question at a time.” For reusable content, ask for a JSON export. Paste the text if your agent cannot read the attachment.
 
-Use any of these phrases to invoke the skill:
-- `/interactive-learning-generator`
-- `transform this into interactive learning`
-- `create interactive learning content`
+### Optional JavaScript tools
+
+Conversational use needs no local runtime. To use the bundled tools, run `npm ci` in the cloned directory with Node.js 18+ and npm. Run `node src/cli.js --help` for options.
+
+The message adapter defaults to generic messages. You can select a platform explicitly. Learner profiles default to `$XDG_DATA_HOME/interactive-learning-generator/profiles` or `~/.local/share/interactive-learning-generator/profiles`. Existing installations keep their previous profile directory if the new directory is absent. Set `ILG_PROFILE_DIR` to choose a directory explicitly.
 
 ### Input Formats
 
@@ -39,32 +37,16 @@ Use any of these phrases to invoke the skill:
 - **Images**: JPG, PNG, GIF (via multimodal extraction)
 - **Direct Text**: Paste or type learning materials directly
 
-### Example
+## How a session runs
 
-1. Prepare your learning material (e.g., a PDF about calculus)
-2. Invoke the skill with your content
-3. The skill generates:
-   - Branching dialogue trees
-   - Multiple choice quizzes
-   - Interactive exercises
-   - Teaching flow sequences
+The agent prepares a private JSON script, then runs it in chat one turn at a time. An ordinary lesson starts with an example. “Quiz me on that” during a lesson produces an unscored checkpoint. “Start a scored quiz” selects assessment rules. “Continue teaching” restores the paused lesson. Ending a lesson produces a portable resume.
 
-## Output
+See the [teaching session](examples/teaching-session.md), [retry example](examples/adaptive-session.md), [scored quiz](examples/quiz-session.md) and [JSON script](examples/sample_output.json). Exported scripts can contain answer keys. Share only the current prompt with a learner.
 
-The skill outputs structured JSON containing:
-- `interactiveModules[]` - Teaching, dialogue, quiz, and exercise modules
-- `progressiveDisclosure` - Learning path unlock sequence
-- `language` - Detected language (en-US or zh-CN)
-- `designPrinciplesApplied[]` - Teaching principles used
+## JavaScript integration
 
-## Architecture
+The [script guide](references/script-generation.md) describes `sessionMode` and `content.modules`. Legacy `interactiveModules` are accepted. A legacy quiz inside teaching becomes a checkpoint. The optional driver renders one turn at a time. Pass a separate state object per learner and script. Use the same state for rendering and evaluating responses. Advance explicitly with `moduleId` after feedback. A host agent judges open-ended reasoning and passes its own boolean `isCorrect` for short answers. Handle `requiresEvaluation` internally before presenting feedback.
 
-```
-src/
-├── index.js              # Main entry, orchestrates pipeline
-├── processors/          # File format handlers
-├── analyzers/           # Content analysis
-├── generators/          # Interactive content generation
-├── outputs/             # JSON/HTML rendering
-└── ai_adapter/         # AI conversation integration
-```
+The standalone CLI uses templates. It cannot replace an agent's semantic judgment. Text and Markdown work locally. Other attachments require a host reader via `context.useSkill` or prior conversion to text. The output option accepts a new file or a directory. Existing files are protected.
+
+Run `npm test` after installation. For model behavior, follow the [cross-agent evaluation](evals/consistency-tests.md).

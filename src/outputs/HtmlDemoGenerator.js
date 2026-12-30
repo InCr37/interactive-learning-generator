@@ -164,6 +164,16 @@ class HtmlDemoGenerator {
           };
           
         case 'quiz':
+          if (module.questionType === 'short_answer') {
+            return {
+              ...baseModule, type: 'exercise',
+              exerciseData: {
+                task: module.questionStem,
+                hints: module.progressiveHints.map(text => ({ text })),
+                feedback: { success: module.expectedAnswer }
+              }
+            };
+          }
           return {
             ...baseModule,
             quizData: {

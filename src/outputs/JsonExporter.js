@@ -1,3 +1,4 @@
+const { normalizeScript } = require('../ai_adapter/SessionScript');
 /**
  * JSON结构导出器
  * 
@@ -74,12 +75,12 @@ class JsonExporter {
       return errors;
     }
     
-    if (!interactiveDesign.title || interactiveDesign.title.trim().length === 0) {
+    if (!(interactiveDesign.title || interactiveDesign.metadata?.title)?.trim()) {
       errors.push('缺少学习标题');
     }
     
-    if (!interactiveDesign.concepts || interactiveDesign.concepts.length === 0) {
-      errors.push('缺少学习概念');
+    if (!interactiveDesign.content?.modules && !interactiveDesign.interactiveModules?.length) {
+      errors.push('缺少学习模块');
     }
     
     return errors;
@@ -89,20 +90,19 @@ class JsonExporter {
    * 创建JSON结构
    */
   static createJsonStructure(interactiveDesign) {
-    const { 
-      title, 
-      targetAudience,
-      concepts,
-      learningObjectives,
-      interactiveModules,
-      designPrinciplesApplied,
-      narrativeFramework,
-      difficulty,
-      metadata
-    } = interactiveDesign;
-    
+    const script = normalizeScript(interactiveDesign);
+    const { targetAudience, designPrinciplesApplied, narrativeFramework, difficulty, metadata } = script;
+    const title = script.title || metadata?.title;
+    const concepts = script.content.concepts ?? script.concepts ?? [];
+    const learningObjectives = script.content.learningObjectives ?? script.learningObjectives ?? [];
+    const interactiveModules = script.content.modules;
+
     // 构建完整结构
     const structure = {
+      version: script.version || '1.0',
+      title,
+      language: script.language,
+      sessionMode: script.sessionMode,
       metadata: {
         id: `learning-design-${uuidv4().substring(0, 8)}`,
         title,
@@ -147,98 +147,7 @@ class JsonExporter {
           type: obj.type || 'explicit'
         })),
         
-        modules: interactiveModules.map((module, index) => {
-          const baseModule = {
-            id: module.id || `module_${index + 1}`,
-            type: module.type,
-            title: module.title,
-            order: module.order || index + 1,
-            estimatedTime: module.estimatedTime || 5,
-            difficulty: module.difficulty || 5,
-            designPrinciples: module.designPrinciples || []
-          };
-          
-          // 根据模块类型添加特定数据
-          switch (module.type) {
-            case 'dialogue':
-              return {
-                ...baseModule,
-                dialogue: {
-                  introduction: module.introduction,
-                  exploration: module.exploration,
-                  branches: module.branches?.map(branch => ({
-                    id: branch.id,
-                    prompt: branch.prompt,
-                    options: branch.options?.map(opt => ({
-                      id: opt.id,
-                      text: opt.text,
-                      isCorrect: opt.isCorrect,
-                      feedback: opt.feedback,
-                      nextStep: opt.nextStep
-                    }))
-                  })),
-                  conclusion: module.conclusion
-                }
-              };
-              
-            case 'quiz':
-              return {
-                ...baseModule,
-                quiz: {
-                  questionType: module.questionType,
-                  questionStem: module.questionStem,
-                  options: module.options?.map(opt => ({
-                    id: opt.id,
-                    text: opt.text,
-                    isCorrect: opt.isCorrect,
-                    explanation: opt.explanation || '',
-                    misconceptionType: opt.misconceptionType || null
-                  })),
-                  correctAnswers: module.correctAnswers,
-                  feedback: module.feedback,
-                  // 新增字段支持新设计原则
-                  maxAttempts: module.maxAttempts || null,
-                  progressiveHints: module.progressiveHints?.map(hint => ({
-                    level: hint.level,
-                    trigger: hint.trigger,
-                    content: hint.content
-                  })) || [],
-                  adaptiveMetadata: module.adaptiveMetadata || null,
-                  metadata: module.metadata || null,
-                  // 难度分级信息
-                  difficultyLevel: module.metadata?.difficultyLevel || null,
-                  cognitiveLevel: module.metadata?.cognitiveLevel || null,
-                  successThreshold: module.metadata?.successThreshold || null
-                }
-              };
-              
-            case 'exercise':
-              return {
-                ...baseModule,
-                exercise: {
-                  scenario: module.scenario,
-                  task: module.task,
-                  steps: module.steps?.map(step => ({
-                    step: step.step,
-                    description: step.description,
-                    guidance: step.guidance
-                  })),
-                  hints: module.hints?.map(hint => ({
-                    id: hint.id,
-                    text: hint.text,
-                    level: hint.level
-                  })),
-                  feedback: module.feedback
-                }
-              };
-              
-            default:
-              return {
-                ...baseModule,
-                content: module.content || ''
-              };
-          }
-        })
+        modules: interactiveModules
       },
       
       progression: {
@@ -262,6 +171,15 @@ class JsonExporter {
       }
     };
     
+    if (interactiveDesign.content?.modules) {
+      return {
+        ...structure, ...script,
+        metadata: { ...structure.metadata, ...metadata },
+        content: { ...structure.content, ...script.content },
+        analytics: { ...structure.analytics, ...script.analytics },
+        progression: { ...structure.progression, ...script.progression }
+      };
+    }
     return structure;
   }
   

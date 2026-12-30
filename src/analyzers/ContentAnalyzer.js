@@ -25,6 +25,12 @@ class ContentAnalyzer {
     
     // 2. 检测学习目标
     const learningObjectives = await LearningObjectiveDetector.detect(processedContent);
+    if (options.language?.startsWith('en') && learningObjectives.every(o => o.type === 'inferred')) {
+      learningObjectives.splice(0, learningObjectives.length, ...concepts.map(c => ({
+        id: 'objective_' + c.id, text: 'Explain and apply “' + c.term + '”',
+        type: 'inferred', bloomLevel: 'apply'
+      })));
+    }
     
     // 3. 评估难度
     const difficultyAssessment = await DifficultyAssessor.assess(concepts, processedContent);

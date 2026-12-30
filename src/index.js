@@ -8,7 +8,7 @@
 const fs = require('fs-extra');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
-const franc = require('franc');
+const { tmpdir } = require('os');
 
 // 导入各模块
 const FileProcessor = require('./processors/FileProcessor');
@@ -32,21 +32,9 @@ const profileStore = new LearnerProfileStore();
  * @returns {string} 语言代码，例如 'en'（英语）、'zh'（中文）
  */
 function detectLanguage(text) {
-  if (!text || text.trim().length === 0) {
-    return 'en'; // 默认英语
-  }
-  // 使用 franc 检测语言，只考虑前1000个字符以提升性能
-  const sample = text.length > 1000 ? text.substring(0, 1000) : text;
-  const langCode = franc.franc(sample, { minLength: 3 });
-  // 将 franc 返回的代码映射为简化代码
-  if (langCode.startsWith('zh')) {
-    return 'zh';
-  } else if (langCode.startsWith('en')) {
-    return 'en';
-  } else {
-    // 其他语言默认为英语
-    return 'en';
-  }
+  const sample = text.slice(0, 2000);
+  const han = sample.match(/\p{Script=Han}/gu)?.length || 0;
+  return han * 2 > (sample.match(/[a-z]/gi)?.length || 0) ? 'zh' : 'en';
 }
 
 /**
@@ -63,7 +51,7 @@ function detectLanguage(text) {
  */
 async function generateInteractiveLearning(context, options = {}) {
   const sessionId = uuidv4();
-  const tempDir = path.join('/tmp', `interactive-learning-${sessionId}`);
+  const tempDir = path.join(tmpdir(), `interactive-learning-${sessionId}`);
   
   try {
     // 1. 创建临时工作目录
@@ -81,8 +69,10 @@ async function generateInteractiveLearning(context, options = {}) {
     
     // 3. 检测输入材料的主要语言
     console.log(`[${sessionId}] 步骤2：检测语言`);
-    const textToDetect = processedContent.text || processedContent.rawText || JSON.stringify(processedContent);
-    const detectedLang = detectLanguage(textToDetect);
+    const textToDetect = processedContent.cleanedText || processedContent.extractedText;
+    if (!textToDetect?.trim()) throw new Error('No readable source text');
+    const detectedLang = options.language?.split('-')[0] || detectLanguage(textToDetect);
+    if (!['en', 'zh'].includes(detectedLang)) throw new Error('Use en or zh for language');
     const languageCode = detectedLang === 'zh' ? 'zh-CN' : 'en-US';
     console.log(`[${sessionId}] 检测到语言：${detectedLang}（使用代码：${languageCode}）`);
 
@@ -123,6 +113,8 @@ async function generateInteractiveLearning(context, options = {}) {
     
     // 6. 渲染输出
     console.log(`[${sessionId}] 步骤6：渲染输出`);
+    interactiveDesign.language = languageCode;
+    interactiveDesign.sessionMode = 'teaching';
     const outputFormat = options.outputFormat || 'html';
     const renderResult = await OutputRenderer.render(
       interactiveDesign,
@@ -134,6 +126,29 @@ async function generateInteractiveLearning(context, options = {}) {
     );
     
     // 7. 预览验证（如果启用）
+    if (options.outputPath) {
+      const requested = path.resolve(options.outputPath);
+      const directory = (await fs.stat(requested).catch(() => null))?.isDirectory()
+        || (!path.extname(requested) && !await fs.pathExists(requested));
+      const target = directory ? path.join(requested, path.basename(renderResult.outputPath)) : requested;
+      await fs.ensureDir(path.dirname(target));
+      const root = path.dirname(renderResult.outputPath);
+      const files = renderResult.generatedFiles.filter(file => file.type === 'main' || outputFormat === 'html');
+      for (const file of files) {
+        const dest = file.type === 'main' ? target :
+          path.join(path.dirname(target), path.relative(root, file.path));
+        if (await fs.pathExists(dest)) throw new Error('Output already exists: ' + dest);
+        file.destination = dest;
+      }
+      for (const file of files) {
+        await fs.ensureDir(path.dirname(file.destination));
+        await fs.copyFile(file.path, file.destination, fs.constants.COPYFILE_EXCL);
+        file.path = file.destination;
+        delete file.destination;
+      }
+      renderResult.outputPath = target;
+    }
+
     let previewUrl = null;
     if (options.previewInBrowser !== false && (outputFormat === 'html' || outputFormat === 'twine')) {
       console.log(`[${sessionId}] 步骤7：预览验证`);
@@ -221,8 +236,10 @@ module.exports = async function main(context, params) {
       inputType,
       outputFormat,
       targetAudience,
-      generateVisuals: true,
-      previewInBrowser: true,
+      language: params.language,
+      outputPath: params.outputPath,
+      generateVisuals: params.generateVisuals,
+      previewInBrowser: params.previewInBrowser,
       learnerId,
       learnerResponse
     });

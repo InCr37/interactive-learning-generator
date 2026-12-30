@@ -2,7 +2,7 @@
  * LearnerProfileStore
  *
  * Persistent file-based storage for learner profiles and historical performance.
- * One JSON file per learner in ~/.claude/skills/interactive-learning-generator/data/profiles/
+ * One JSON file per learner.
  */
 
 const fs = require('fs').promises;
@@ -11,9 +11,13 @@ const os = require('os');
 
 class LearnerProfileStore {
   constructor(dataDir = null) {
-    // Default: ~/.claude/skills/interactive-learning-generator/data/profiles/
-    const homeDir = os.homedir();
-    this.baseDir = dataDir || path.join(homeDir, '.claude', 'skills', 'interactive-learning-generator', 'data', 'profiles');
+    const home = os.homedir();
+    const root = process.env.XDG_DATA_HOME || path.join(home, '.local', 'share');
+    const profiles = path.join(root, 'interactive-learning-generator', 'profiles');
+    const legacy = path.join(home, '.claude', 'skills', 'interactive-learning-generator', 'data', 'profiles');
+    const { existsSync } = require('fs');
+    this.baseDir = dataDir || process.env.ILG_PROFILE_DIR ||
+      (!existsSync(profiles) && existsSync(legacy) ? legacy : profiles);
     this.profilesDir = this.baseDir;
   }
 

@@ -125,12 +125,16 @@ async function testJsonExporter() {
     const JsonExporter = require('../src/outputs/JsonExporter');
     
     // 导出JSON
-    const jsonData = await JsonExporter.export(mockInteractiveDesign, {
-      format: 'json',
-      includeMetadata: true,
-      prettyPrint: true
-    });
-    
+    const fs = require('node:fs/promises');
+    const dir = await fs.mkdtemp(require('node:path').join(require('node:os').tmpdir(), 'ilg-test-'));
+    let jsonData;
+    try {
+      const result = await JsonExporter.export(mockInteractiveDesign, dir);
+      jsonData = JSON.parse(await fs.readFile(result.mainOutputPath, 'utf8'));
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+
     assert(jsonData, '应返回JSON数据');
     assert(typeof jsonData === 'object', 'JSON数据应为对象');
     
@@ -141,20 +145,11 @@ async function testJsonExporter() {
     assert(jsonData.content.modules, '应包含模块');
     
     // 检查新设计原则字段
-    const quizModule = jsonData.content.modules.find(m => m.type === 'quiz');
-    if (quizModule && quizModule.quiz) {
-      // 检查新字段是否存在
-      if (quizModule.quiz.maxAttempts !== undefined) {
-        assert(quizModule.quiz.maxAttempts > 0, '尝试次数应为正数');
-      }
-      if (quizModule.quiz.progressiveHints) {
-        assert(Array.isArray(quizModule.quiz.progressiveHints), '渐进提示应为数组');
-      }
-      if (quizModule.quiz.adaptiveMetadata) {
-        assert(quizModule.quiz.adaptiveMetadata.difficultyLevel, '应包含难度级别');
-      }
-    }
-    
+    const { checkpoint } = jsonData.content.modules.find(m => m.type === 'checkpoint');
+    assert.equal(checkpoint.maxAttempts, 3);
+    assert.deepStrictEqual(checkpoint.progressiveHints, mockInteractiveDesign.content.modules[1].quiz.progressiveHints);
+    assert.equal(checkpoint.adaptiveMetadata.difficultyLevel, 'basic');
+
     // 验证JSON可序列化
     const jsonString = JSON.stringify(jsonData);
     assert(jsonString.length > 0, '应能序列化为字符串');
@@ -197,11 +192,10 @@ async function testConversationDriver() {
     assert(welcomeMsg, '应包含欢迎消息');
     
     // 检查是否包含选择题消息
-    const quizMsg = messages.find(m => m.type === 'quiz_question');
-    if (quizMsg) {
-      assert(quizMsg.options || quizMsg.quizId, '选择题消息应包含选项或ID');
-    }
-    
+    const branch = messages.find(m => m.type === 'branch_point');
+    assert.equal(branch.options.length, 3);
+    assert(!messages.some(m => ['quiz_question', 'checkpoint', 'completion'].includes(m.type)));
+
     console.log('✓ AI对话驱动器测试通过');
     return true;
   } catch (error) {

@@ -6,6 +6,7 @@
  */
 
 const fs = require('fs-extra');
+const englishPractice = require('./EnglishPractice');
 const path = require('path');
 const BranchingDialogueGenerator = require('./BranchingDialogueGenerator');
 const QuizGenerator = require('./QuizGenerator');
@@ -37,6 +38,7 @@ class InteractiveDesigner {
       optimizationDirectives
     } = options;
 
+    const english = options.language?.startsWith('en');
     // Check if content is for beginners or programming-related
     const isBeginner = difficultyAssessment.overallDifficulty < 5;
     const isProgramming = DesignPrinciples.isProgrammingRelated(concepts);
@@ -54,7 +56,7 @@ class InteractiveDesigner {
     let taughtConcepts = [];
     let recentExamples = [];
 
-    if (isBeginner || isProgramming) {
+    if ((isBeginner || isProgramming) && !options.language?.startsWith('zh')) {
       console.log('检测到初学者或编程内容，启用先讲后练模式');
       teachingFlows = await TeachingFlowGenerator.generate(
         concepts,
@@ -86,35 +88,40 @@ class InteractiveDesigner {
         }));
     }
 
-    // 3. 生成分支对话
-    const branchingDialogues = await BranchingDialogueGenerator.generate(
-      concepts,
-      narrativeFramework,
-      difficultyAssessment,
-      { neutral: neutralInterface }
-    );
+    let branchingDialogues, exercises, quizzes;
+    if (english) {
+      ({ dialogues: branchingDialogues, exercises, quizzes } = englishPractice(concepts));
+    } else {
+      // 3. 生成分支对话
+      branchingDialogues = await BranchingDialogueGenerator.generate(
+        concepts,
+        narrativeFramework,
+        difficultyAssessment,
+        { neutral: neutralInterface }
+      );
 
-    // 4. 生成选择题（传入教过的概念、例子和用户性能数据用于自适应调整）
-    const userPerformance = learnerProfile?.aggregatedMetrics || null;
-    const quizzes = await QuizGenerator.generate(
-      concepts,
-      learningObjectives,
-      difficultyAssessment,
-      {
-        applyPrinciples: applyPrinciples || [],
-        taughtConcepts,
-        recentExamples,
-        userPerformance,
-        optimizationDirectives
-      }
-    );
+      // 4. 生成选择题（传入教过的概念、例子和用户性能数据用于自适应调整）
+      const userPerformance = learnerProfile?.aggregatedMetrics || null;
+      quizzes = await QuizGenerator.generate(
+        concepts,
+        learningObjectives,
+        difficultyAssessment,
+        {
+          applyPrinciples: applyPrinciples || [],
+          taughtConcepts,
+          recentExamples,
+          userPerformance,
+          optimizationDirectives
+        }
+      );
 
-    // 5. 生成互动练习
-    const exercises = await InteractiveExerciseGenerator.generate(
-      concepts,
-      learningObjectives,
-      difficultyAssessment
-    );
+      // 5. 生成互动练习
+      exercises = await InteractiveExerciseGenerator.generate(
+        concepts,
+        learningObjectives,
+        difficultyAssessment
+      );
+    }
 
     // 6. 对于初学者或综合练习，生成螺旋式练习（应用优化配置）
     let spiralPracticeFlow = null;
@@ -173,7 +180,7 @@ class InteractiveDesigner {
     
     // 构建完整设计
     const interactiveDesign = {
-      title: narrativeFramework.title || '互动学习体验',
+      title: english ? 'Exploring ' + concepts[0].term : narrativeFramework.title || '互动学习体验',
       targetAudience: analysisResult.metadata.targetAudience || 'student',
       inputFormats: ['text'], // 实际应从processedContent获取
       concepts,
@@ -263,7 +270,7 @@ class InteractiveDesigner {
           });
         }
         
-        if (i < quizzes.length && i % 2 === 0) { // 每两个循环加一个测验
+        if (i < quizzes.length) {
           modules.push({
             ...quizzes[i],
             id: `module_${moduleId++}`,

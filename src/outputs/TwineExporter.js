@@ -289,7 +289,10 @@ class TwineExporter {
       <form class="quiz-form">
     `;
     
-    module.options.forEach(option => {
+    if (module.questionType === 'short_answer') {
+      content += '<textarea aria-label="Answer"></textarea>';
+    }
+    (module.options || []).forEach(option => {
       const inputType = module.questionType === 'multiple-choice' ? 'checkbox' : 'radio';
       const name = module.questionType === 'multiple-choice' ? `option_${option.id}` : 'quiz_option';
       
@@ -305,7 +308,7 @@ class TwineExporter {
         <button type="button" class="submit-quiz">提交答案</button>
       </form>
       <div class="quiz-feedback" style="display: none;">
-        <p>${module.feedback}</p>
+        <p>${module.expectedAnswer || module.feedback}</p>
       </div>
     </div>
     `;

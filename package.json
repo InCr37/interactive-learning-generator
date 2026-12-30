@@ -7,7 +7,7 @@
     "ilg": "src/cli.js"
   },
   "scripts": {
-    "test": "node tests/test-processors.js && node tests/test-generators.js && node tests/test-outputs.js"
+    "test": "node tests/test-processors.js && node tests/test-generators.js && node tests/test-outputs.js && node tests/test-session.js"
   },
   "keywords": [
     "education",
@@ -23,10 +23,11 @@
   "author": "WorkBuddy Skill Developer",
   "license": "MIT",
   "dependencies": {
-    "natural": "^6.3.0",
     "franc": "^6.2.0",
     "fs-extra": "^11.2.0",
+    "handlebars": "^4.7.10",
     "mime-types": "^2.1.35",
+    "natural": "^6.3.0",
     "uuid": "^9.0.1"
   },
   "engines": {

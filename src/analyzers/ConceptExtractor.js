@@ -46,7 +46,7 @@ class ConceptExtractor {
       // 中文定义模式
       if (hasChinese) {
         const definitionPatterns = [
-          /([^，。；]+)是([^，。；]+)/g,
+          /([^，。；]+?)是([^，。；]+)/g,
           /([^，。；]+)定义为([^，。；]+)/g,
           /([^，。；]+)指([^，。；]+)/g,
           /([^，。；]+)称为([^，。；]+)/g
@@ -58,7 +58,7 @@ class ConceptExtractor {
             const concept = match[1].trim();
             const definition = match[2].trim();
 
-            if (concept && definition && concept.length > 1 && definition.length > 1) {
+            if (concept && definition && concept.length > 0 && definition.length > 1) {
               concepts.push({
                 id: `concept_${concepts.length + 1}`,
                 term: concept,
@@ -74,57 +74,13 @@ class ConceptExtractor {
 
       // 英文定义模式
       if (hasEnglish) {
-        const englishPatterns = [
-          /([A-Z][a-zA-Z\s]+)\s+is\s+([^.!?]+[.!?]?)/gi,
-          /([A-Z][a-zA-Z\s]+)\s+is\s+defined\s+as\s+([^.!?]+)/gi,
-          /([A-Z][a-zA-Z\s]+)\s+refers\s+to\s+([^.!?]+)/gi
-        ];
-
-        englishPatterns.forEach(pattern => {
-          let match;
-          while ((match = pattern.exec(line)) !== null) {
-            const term = match[1].trim();
-            const definition = match[2].trim();
-
-            // 过滤过于通用或简短的匹配
-            if (term && definition && term.length > 2 && definition.length > 3) {
-              // 排除以this/that/the开头的定义
-              if (!/^(this|that|the|an?|it|they|we)\s/i.test(definition)) {
-                concepts.push({
-                  id: `concept_${concepts.length + 1}`,
-                  term: term,
-                  definition: definition,
-                  type: 'definition',
-                  sourceLine: index,
-                  confidence: 0.7
-                });
-              }
-            }
-          }
-        });
-
-        // 英文技术术语（布尔代数相关）
-        const knownTerms = /\b(AND|OR|NOT|NAND|NOR|XOR|BUFFER|FLIP-FLOP|LATCH|BOOLEAN|VARIABLE|EXPRESSION|TERM|MINTERM|MAXTERM|TRUTH\s*TABLE|GATE|CIRCUIT)\b/gi;
-        const termMatches = line.match(knownTerms);
-        if (termMatches) {
-          termMatches.forEach(term => {
-            // 提取上下文作为定义
-            const idx = line.toLowerCase().indexOf(term.toLowerCase());
-            const start = Math.max(0, idx - 40);
-            const end = Math.min(line.length, idx + term.length + 40);
-            let context = line.substring(start, end).replace(/[.!?]/g, '').trim();
-
-            // 避免重复添加
-            if (!concepts.some(c => c.term.toUpperCase() === term.toUpperCase())) {
-              concepts.push({
-                id: `concept_${concepts.length + 1}`,
-                term: term.toUpperCase(),
-                definition: `布尔代数术语: ${context}`,
-                type: 'technical-term',
-                sourceLine: index,
-                confidence: 0.8
-              });
-            }
+        const definitionPattern = /(?:^|[.!?]\s+)(?:an?\s+|the\s+)?([a-z][\w -]*?)\s+(?:is defined as|refers to|is|are)\s+([^.!?]+)/gi;
+        for (const match of line.matchAll(definitionPattern)) {
+          const term = match[1].trim();
+          if (/^(it|they|this|that|we)$/i.test(term)) continue;
+          concepts.push({
+            id: `concept_${concepts.length + 1}`, term, definition: match[2].trim(),
+            type: 'definition', sourceLine: index, confidence: 0.7
           });
         }
       }
@@ -167,31 +123,11 @@ class ConceptExtractor {
       }
     });
 
-    // 如果没有提取到概念，从内容关键词派生
-    if (uniqueConcepts.length === 0 && text.length > 0) {
-      // 尝试提取大写开头的短语（可能是标题或术语）
-      const capitalizedPhrases = text.match(/[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+/g);
-      if (capitalizedPhrases && capitalizedPhrases.length > 0) {
-        capitalizedPhrases.slice(0, 5).forEach((phrase, idx) => {
-          uniqueConcepts.push({
-            id: `concept_${idx + 1}`,
-            term: phrase,
-            definition: '从文本内容提取的概念',
-            type: 'extracted',
-            confidence: 0.5
-          });
-        });
-      }
-    }
-
-    // 最后保底
-    if (uniqueConcepts.length === 0) {
+    if (!uniqueConcepts.length && text.trim()) {
+      const excerpt = text.trim().split(/[。.!?！？\n]/)[0] || text.trim();
       uniqueConcepts.push({
-        id: 'concept_1',
-        term: '核心概念',
-        definition: '学习材料中的主要知识点',
-        type: 'generic',
-        confidence: 0.5
+        id: 'concept_1', term: excerpt.slice(0, 80), definition: excerpt,
+        type: 'excerpt', confidence: 0.3
       });
     }
 

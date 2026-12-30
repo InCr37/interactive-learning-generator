@@ -12,9 +12,9 @@ const assert = require('assert');
 
 // 模拟概念数据
 const mockConcepts = [
-  { id: 'concept_1', name: '布尔代数', description: '基于逻辑运算符的代数系统', difficulty: 5 },
-  { id: 'concept_2', name: '逻辑门', description: '实现基本逻辑运算的电子元件', difficulty: 4 },
-  { id: 'concept_3', name: '真值表', description: '展示逻辑函数所有可能输入输出组合的表格', difficulty: 3 }
+  { id: 'concept_1', term: '布尔代数', definition: '基于逻辑运算符的代数系统', difficulty: 5 },
+  { id: 'concept_2', term: '逻辑门', definition: '实现基本逻辑运算的电子元件', difficulty: 4 },
+  { id: 'concept_3', term: '真值表', definition: '展示逻辑函数所有可能输入输出组合的表格', difficulty: 3 }
 ];
 
 // 模拟学习目标
@@ -113,8 +113,8 @@ async function testBranchingDialogueGenerator() {
     };
     
     // 生成分支对话
-    const dialogue = await BranchingDialogueGenerator.generate(
-      scenario,
+    const [dialogue] = await BranchingDialogueGenerator.generate(
+      mockConcepts, scenario,
       mockDifficultyAssessment,
       { maxBranches: 3 }
     );
@@ -147,7 +147,7 @@ async function testInteractiveExerciseGenerator() {
     const InteractiveExerciseGenerator = require('../src/generators/InteractiveExerciseGenerator');
     
     // 生成练习
-    const exercise = await InteractiveExerciseGenerator.generate(
+    const [exercise] = await InteractiveExerciseGenerator.generate(
       mockConcepts,
       mockLearningObjectives,
       mockDifficultyAssessment,
@@ -182,12 +182,12 @@ async function testNarrativeWeaver() {
     const narrative = await NarrativeWeaver.weave(
       mockConcepts,
       mockLearningObjectives,
-      { theme: 'engineering', audience: 'student' }
+      {}, { theme: 'engineering', audience: 'student' }
     );
     
     assert(narrative, '应返回叙事对象');
-    assert(narrative.storyline, '应包含故事线');
-    assert(narrative.modules, '应包含学习模块');
+    assert(narrative.structure?.threeActStructure, '应包含故事线');
+    assert(narrative.structure?.plotPoints?.length, '应包含学习模块');
     
     console.log('✓ 叙事编织器测试通过');
     return true;
@@ -203,7 +203,7 @@ async function testDesignPrincipleApplication() {
   
   try {
     // 测试新设计原则
-    const DesignPrinciples = require('../utils/designPrinciples');
+    const DesignPrinciples = require('../src/utils/designPrinciples');
     
     // 测试高频提问
     const hfResult = DesignPrinciples.applyHighFrequencyQuestioning(mockConcepts, mockDifficultyAssessment);
@@ -211,19 +211,19 @@ async function testDesignPrincipleApplication() {
     assert(hfResult.questionDistribution, '应包含问题分布');
     
     // 测试解题机会
-    const psoResult = DesignPrinciples.applyProblemSolvingOpportunities(mockConcepts, mockDifficultyAssessment);
+    const psoResult = DesignPrinciples.applyProblemSolvingOpportunities(mockConcepts, []);
     assert(psoResult.principle === 'problem-solving-opportunities', '应应用解题机会原则');
-    assert(psoResult.maxAttempts > 0, '应设置尝试次数');
+    assert(psoResult.implementation.maxAttempts > 0, '应设置尝试次数');
     
     // 测试难度分级
     const dsResult = DesignPrinciples.applyDifficultyScaffolding(mockConcepts, mockDifficultyAssessment);
     assert(dsResult.principle === 'difficulty-scaffolding', '应应用难度分级原则');
-    assert(dsResult.levels, '应包含难度级别');
+    assert(dsResult.difficultyLevels, '应包含难度级别');
     
     // 测试智能调整
     const aaResult = DesignPrinciples.applyAdaptiveAdjustment(mockConcepts, mockDifficultyAssessment, mockUserPerformance);
     assert(aaResult.principle === 'adaptive-adjustment', '应应用智能调整原则');
-    assert(aaResult.adjustmentStrategy, '应包含调整策略');
+    assert(aaResult.adjustmentRules, '应包含调整策略');
     
     console.log('✓ 设计原则应用测试通过');
     return true;

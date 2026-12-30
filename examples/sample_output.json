@@ -1,121 +1,71 @@
 {
-  "version": "1.2.0",
+  "version": "2.0",
+  "sessionMode": "teaching",
   "language": "en-US",
-  "title": "Boolean Algebra Basics: Security System Design Scenario",
-  "description": "Progressive learning of Boolean algebra concepts through security system design role-play",
-  "scenario": "You are a security system engineer who needs to design an access control system for a building",
-  "learningObjectives": [
-    "Understand the application of Boolean algebra in real-world scenarios",
-    "Master the functions of AND, OR, NOT logic gates",
-    "Be able to construct and analyze simple truth tables"
-  ],
-  "designPrinciplesApplied": [
-    "progressive-disclosure",
-    "contextual-narrative",
-    "constructive-failure-feedback",
-    "high-frequency-questioning",
-    "problem-solving-opportunities",
-    "difficulty-scaffolding",
-    "adaptive-adjustment"
-  ],
-  "interactiveModules": [
-    {
-      "id": "dialogue_1",
-      "type": "dialogue",
-      "title": "Security System Design Scenario",
-      "learningObjective": "Understand the application of Boolean algebra in real-world scenarios",
-      "content": "You are designing an access control system for a building. Only authorized personnel can enter sensitive areas.",
-      "dialogue": {
-        "introduction": "Welcome to the security system design project. As a security engineer, your task is to design a reliable access control system.",
-        "exploration": "The building has different areas: public area, office area, and server room. We need to set appropriate access control for each area.",
-        "branches": [
-          {
-            "id": "branch_1",
-            "prompt": "Which logic gate would you choose to implement \"only swiping card AND entering correct password can enter the server room\"?",
-            "options": [
-              {
-                "id": "opt_a",
-                "text": "AND gate",
-                "isCorrect": true,
-                "feedback": "Correct! AND gate requires both inputs to be true before outputting true, perfectly matching the \"swipe card AND enter password\" requirement.",
-                "nextStep": "dialogue_2_a"
-              },
-              {
-                "id": "opt_b",
-                "text": "OR gate",
-                "isCorrect": false,
-                "feedback": "OR gate outputs true when any input is true, which means just swiping card OR entering password allows entry, not meeting security requirements.",
-                "remedialContent": "Let's review: AND gate requires all conditions to be met simultaneously, OR gate requires only one condition to be met."
-              },
-              {
-                "id": "opt_c",
-                "text": "NOT gate",
-                "isCorrect": false,
-                "feedback": "NOT gate is an inversion operation, not suitable for this scenario.",
-                "remedialContent": "NOT gate has only one input, outputting the opposite of the input. It's used to invert signals, not to combine conditions."
-              }
-            ]
+  "title": "Two locks on a door",
+  "content": {
+    "concepts": [{ "id": "gate", "term": "AND", "definition": "Both inputs must be true." }],
+    "modules": [
+      {
+        "id": "door",
+        "type": "teaching",
+        "objective": "Observe a two-condition rule",
+        "content": "A door checks a badge and a PIN. With a valid badge and the right PIN it opens. Keep the badge and change one PIN digit. The door stays locked.",
+        "next": "predict"
+      },
+      {
+        "id": "predict",
+        "type": "checkpoint",
+        "objective": "Distinguish one satisfied condition from two",
+        "checkpoint": {
+          "questionStem": "The PIN is right but the badge has expired. What happens?",
+          "questionType": "single_choice",
+          "options": [
+            { "id": "A", "text": "It opens because the PIN works." },
+            { "id": "B", "text": "It stays locked because the badge fails." }
+          ],
+          "correctAnswers": ["B"],
+          "maxAttempts": 3,
+          "progressiveHints": [
+            "Which check does the PIN leave unresolved?",
+            "Imagine two physical locks. You turn one key. What still holds the door shut?"
+          ],
+          "feedback": {
+            "correct": "Right. The valid PIN cannot replace the missing badge check.",
+            "incorrect": "The badge fails. Both checks must pass, so the door stays locked."
           }
-        ],
-        "conclusion": "Well done! You've mastered the application of AND gate in security systems. Now let's continue designing access control for other areas."
-      },
-      "difficulty": 5,
-      "estimatedTime": 8
-    },
-    {
-      "id": "quiz_1",
-      "type": "quiz",
-      "title": "Knowledge Checkpoint: AND Gate Truth Table",
-      "learningObjective": "Master logic gate truth tables",
-      "content": "Test your understanding of AND gate function",
-      "quiz": {
-        "questionStem": "For AND gate, when input A=1, B=0, what is the output?",
-        "questionType": "single_choice",
-        "options": [
-          { "id": "opt_1", "text": "0", "isCorrect": true },
-          { "id": "opt_2", "text": "1", "isCorrect": false },
-          { "id": "opt_3", "text": "Uncertain", "isCorrect": false }
-        ],
-        "correctAnswers": ["opt_1"],
-        "feedback": {
-          "correct": "Correct! AND gate outputs 1 only when all inputs are 1.",
-          "incorrect": "Think again, AND gate outputs 1 only when all inputs are 1."
         },
-        "maxAttempts": 3,
-        "progressiveHints": [
-          { "level": 1, "text": "Recall the definition of AND gate: output is true only when all inputs are true." },
-          { "level": 2, "text": "Truth table: A=1, B=0 → Output=0" },
-          { "level": 3, "text": "AND gate is equivalent to logical \"AND\" operation, requiring all conditions to be met simultaneously." }
-        ],
-        "adaptiveMetadata": {
-          "difficultyLevel": "basic",
-          "cognitiveLevel": "remember",
-          "successThreshold": 0.7,
-          "adjustmentRules": [
-            { "condition": "correctRate > 0.8", "action": "increaseDifficulty" },
-            { "condition": "attempts > 2", "action": "provideDetailedHint" }
-          ]
-        }
+        "onIncorrect": ["targeted_hint", "simpler_demonstration", "worked_solution"],
+        "onCorrect": "rule",
+        "next": "rule"
       },
-      "difficulty": 4,
-      "estimatedTime": 5
-    }
-  ],
-  "progression": {
-    "unlockSequence": ["dialogue_1", "quiz_1"],
-    "prerequisites": {},
-    "estimatedTime": 13
-  },
-  "analytics": {
-    "estimatedLearningTime": 13,
-    "conceptCoverage": 2,
-    "interactiveElements": 2,
-    "adaptiveCapable": true
-  },
-  "metadata": {
-    "sourceMaterial": "Boolean algebra handout",
-    "generatedAt": "2026-04-18T14:44:00Z",
-    "aiConversationReady": true,
-    "platformCompatibility": ["workbuddy", "claude", "openai", "generic"]
+      {
+        "id": "rule",
+        "type": "teaching",
+        "objective": "Name the rule",
+        "content": "This is logical AND. Its output is true only when both inputs are true. OR would accept either input.",
+        "next": "transfer"
+      },
+      {
+        "id": "transfer",
+        "type": "checkpoint",
+        "objective": "Apply AND independently",
+        "checkpoint": {
+          "questionType": "short_answer",
+          "questionStem": "A pump runs when the tank is low AND power is available. The tank is full and power is on. What happens and why?",
+          "expectedAnswer": "The pump stays off because the tank is not low.",
+          "maxAttempts": 3,
+          "progressiveHints": [
+            "Evaluate the two conditions separately.",
+            "Compare a full tank with a low one while keeping the power on."
+          ],
+          "feedback": {
+            "correct": "You checked both inputs independently.",
+            "incorrect": "Power is available, but the low-tank condition is false. The pump stays off."
+          }
+        },
+        "onIncorrect": ["targeted_hint", "simpler_demonstration", "worked_solution"]
+      }
+    ]
   }
 }
