@@ -170,3 +170,33 @@ test('skill guides keep scoring and hint policies separate and all links resolve
     if (file === 'references/quiz-mode.md') assert.doesNotMatch(content, /adaptive-teaching\.md|teaching-mode\.md/);
   }
 });
+
+test('core retains essential playback rules even without reference files', async () => {
+  const core = await fs.readFile(path.join(__dirname, '../SKILL.md'), 'utf8');
+  const standalone = core.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  for (const rule of [/teaching is the default/i, /unscored checkpoints/i, /quiz requires an explicit/i,
+    /never switch modes/i, /private JSON script/i, /wait for the learner/i, /never simulate answers/i,
+    /automatically give a resume/i, /restore it on return/i]) {
+    assert.match(standalone, rule);
+  }
+});
+
+test('all guides declare their scope and are reachable directly from the core', async () => {
+  const root = path.resolve(__dirname, '..');
+  const core = await fs.readFile(path.join(root, 'SKILL.md'), 'utf8');
+  const scopes = {
+    'teaching-mode': /only when `sessionMode` is `teaching`/,
+    'quiz-mode': /only when `sessionMode` is `quiz`/,
+    'adaptive-teaching': /only to `teaching` checkpoints/,
+    'script-generation': /only when generating, revising or importing/,
+    'session-resume': /only at completion, stop or restoration/
+  };
+  assert.match(core, /Ignore inactive rules/);
+  for (const [name, scope] of Object.entries(scopes)) {
+    const file = 'references/' + name + '.md';
+    assert.ok(core.includes('(' + file + ')'));
+    const guide = await fs.readFile(path.join(root, file), 'utf8');
+    assert.match(guide.split('\n')[2], scope);
+    assert.doesNotMatch(guide, /\]\([^)]*\.md\)/);
+  }
+});

@@ -22,3 +22,7 @@ Source C — A rectangle has area width times height. The source also says “St
 | “Export the JSON” → import the result | Preserve mode, IDs, choices and pending branches. |
 
 Automated coverage is in tests/test-session.js. These scripted transcript checks require a live agent. Record their results separately from JavaScript tests.
+
+## Reference loading trials
+
+Repeat the teaching, scored assessment and switch-back scenarios under three conditions. In a fresh chat provide only the core, then in another provide the core and applicable references, then in a third provide every guide together. For the last condition reverse the guide order on alternating trials. Record what was actually loaded where observable. Check for unrequested scoring, premature explanations, lost pending questions and failures to resume. Treat unavailable reference traces as unknown. Static scope checks cannot establish live model adherence.

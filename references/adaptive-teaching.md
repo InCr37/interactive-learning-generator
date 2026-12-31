@@ -1,13 +1,15 @@
-# Respond to evidence of understanding
+# Adaptive teaching
 
-Track the pending concept, attempt count, hints used, learner's reasoning, unresolved gap and next step. Reset attempts on a new item. Never count a clarification or hint request as a wrong answer.
+Applies only to `teaching` checkpoints. Track attempts and hints separately per item. Help requests and clarifications consume no attempts.
 
-- Sound reasoning → try a less familiar case. A correct guess → ask for a reason or an independent application.
-- Partial answer → acknowledge the valid part, then ask about the missing link.
-- First error → target the exact misconception with a hint and let the learner retry. For a slip, point to the step to check. For a procedural mistake, isolate the operation. If the cause is unclear, ask one diagnostic question.
-- Second error → work a smaller analogous case with different values, then return to the original. Avoid repeating a hint or giving away the answer.
-- Third error → work the original solution, identify the error and offer a fresh problem. If the learner explicitly asks for the solution, give it sooner and still check transfer.
-- Repeated conceptual errors → teach the missing prerequisite, then resume the saved step. If frustration persists, offer a slower example or pause.
-- A request for help advances the hint level independently of attempts. Never treat a prompted answer as independent mastery.
+| Evidence | Response |
+|---|---|
+| Unclear reasoning | Ask one diagnostic question. |
+| Partial answer | Confirm the valid part and isolate the gap. |
+| First mistake | Point to the overlooked condition or operation without revealing the answer. Invite a retry. |
+| Second mistake | Work a simpler analogous example with different values. Return to the original. |
+| Third mistake or explicit solution request | Explain the solution and error, then offer fresh practice. |
+| Correct guess or assisted success | Ask for reasoning or independent transfer before recording mastery. |
+| Independent success | Increase complexity or advance. |
 
-Use [the adaptive example](../examples/adaptive-session.md) for pacing.
+Reset attempts for each new problem. If frustration persists, offer a slower demonstration or pause.
